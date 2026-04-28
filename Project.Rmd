@@ -1,0 +1,106 @@
+---
+title: "Mathematical Detail of \n
+        Generalized Linear Mixed Models \n
+        
+        STA 466"
+author: "Cameron Carter"
+date: "`r Sys.Date()`"
+output:
+  word_document: default
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Background Information
+
+Linear Mixed Models (LMMs) are a statistical model combining both fixed and random effects as an alternative to analysis of variance (ANOVA). ANOVA assumes independence of observations within each group, however when this assumption isn’t met LMMs are used as they can account for hierarchical data where observations are influenced by their groups.
+
+**LMM equation & assumptions**\
+LMMs assume the response variable is continuous with normally distributed error. An LMM is the form $$y_{is} = X^T_{is}\beta+Z^T_{is}u_{i}+\epsilon_{is}$$ where $u_{i}$ is a random effects vector and $\epsilon_{is}$ is a vector of random errors
+
+## What is a GLMM?
+
+Similar to using the generalized linear model for non-continuous response data, Generalized Linear Mixed Models can be used to predict non-continuous response data using fixed and random effects. It uses a link function and a different sampling distribution for the errors. The link function relates the response to a linear predictor.\
+$$g[E(y_{is}|u_{i})] = X^T_{is}\beta+Z^T_{is}u_{i}$$Here $X$ is the fixed effects design matrix, $\beta$ is a vector of fixed effects, $Z$ is the random effects design matrix, and $u$ a vector of random effects.\
+The link function changes to depending on the response. The link function takes the conditional expectation of $y_{is}$ because it depends on the level of the predictor variable, $y_{is}$ is conditioned on the random effects such that $y_{is}$ is distributed by the exponential family.
+
+**Matrix Form** $$y=\begin{bmatrix}y_{1}\\ \vdots \\y_{n}\end{bmatrix},
+X=\begin{bmatrix}X_{1}\\ \vdots \\X_{n}\end{bmatrix},
+Z=\begin{bmatrix}Z_{1} & 0 & \ldots & 0 \\ 0 & Z_{2} & \ldots & 0 \\ \vdots&\vdots&\ddots&\vdots \\ 0 & 0 &\ldots & Z_{n} \end{bmatrix},
+u=\begin{bmatrix}u_{1}\\ \vdots \\u_{n}\end{bmatrix},
+\epsilon=\begin{bmatrix}\epsilon_{1}\\ \vdots \\\epsilon_{n}\end{bmatrix}$$ Where number of groups is $n$.
+
+$y_i$, $X_i$, $Z_i$, $u_i$ are the response, covariates, and random effects for group $i$.
+
+**Other GLMM details**
+
+When the link function is non-linear, after integrating out the randomness in $u_i$ marginally, we have
+
+$$g[E(y_{is})] \ne X^T_{is}\beta$$\
+If we use a regular GLM model instead$\colon$
+
+-   The $\beta$ estimates will be biased\
+-   The uncertainty in $\hat\beta$ is likely under-estimated\
+-   Any missing covariates will create biased estimates\
+
+## Common GLMM Responses
+
+When taking on response variables from different distributions, we use a link function on the response instead of modeling the response directly. We let a linear predictor $\eta$ be the combination of the mixed effects without the residuals: $\eta=X\beta+Zu$
+
+The link function, $g(\cdot)$, relates $\eta$ to $y$. $h(\cdot)=g^{-1}(\cdot)$ is our inverse link function. Therefore $$g[E(y|u)]=\eta$$ $$E(y)=h(\eta)=\mu$$ $$y=h(\eta)+\epsilon$$
+
+**Logistic Outcome**\
+When fitting for binary response, we use a logit link function and the PDF for the logistic distribution. $$g(\cdot)=logit(\cdot)=log_e(\frac{p}{1-p})$$$$h(\cdot)=\frac{e^{(\cdot)}}{1+e^{(\cdot)}}$$$$PDF=\frac{e^{-(\frac{x-\mu}{s})}}{s(1+e^{-(\frac{x-\mu}{s})})^2}$$ Our logistic GLMM will take the form $$logit[P(y_{is}=1|u_i)]=X^T_{is}\beta+Z^T_{is}u_{i}$$ where $u_i\sim N(0,\Sigma_u)$ is independent.
+
+**Poisson Outcome**\
+When fitting for count response, we use a log link function and the PMF for the poisson distribution. $$g(\cdot)=log_e(\cdot)$$$$h(\cdot)=e^{(\cdot)}$$$$PMF=\frac{(\lambda^ke^{-\lambda})}{k!}$$
+
+Our Poisson GLMM will take the form $$log_e[E(y_{is}|u_{i})]= X^T_{is}\beta+Z^T_{is}u_{i}$$ or $$E(y_{is}|u_{i})= e^{X^T_{is}\beta}\cdot e^{Z^T_{is}u_{i}}$$ For a random intercept model with $Z_{is}=1$ and $u_i\sim N(0,\sigma^2_u)$, we get $$E(y_{is})=e^{X^T_{is}\beta+\sigma^2_u/2}$$
+
+-   The link function is still log-linear for the marginal model
+
+-   $\beta^{marginal}$ = $\beta$ except for the intercept
+
+-   The marginal GLM is no longer a Poisson GLM, creating over-dispersion due to the random effects term
+
+**Gamma Outcome**\
+When fitting for a non-negative continuous response, we can use a variety of different link functions depending on the data and the PDF for the gamma distribution. The standard link function is the inverse, but the identity and log are also commonly used. $$g(\cdot)=\frac{1}{\cdot}$$$$PMF=\frac{1}{\Gamma(\alpha)\theta^\alpha}x^{\alpha-1}e^{-x/\theta}$$ The gamma GLMM with a inverse link function will take the form: $$g[E(y_{is}|u_{i})]= \frac{1}{X^T_{is}\beta+Z^T_{is}u_{i}}$$
+
+## Fitting GLMM
+
+Compared to fitting LMMs, GLMMs are harder to fit since the marginal distributions of the responses $y_{is}$ do not have closed form solutions.
+
+**Common Methods**
+
+-   Full Bayes approach Markov Chain Monte Carlo
+
+-   Expectation-Maximization Algorithm
+
+-   Approximating the marginal likelihood
+
+-   Generalized Estimating Equations
+
+The most often used method seen is approximation using numerical integration. Two options are Laplace approximation and Gauss-Hermite Quadrature.\
+
+**Laplace Approximation**\
+By focusing on the behavior of the function near its maximum, the function's peak is approximated by a Gaussian function, therefore approximating the integral's value.\
+The marginal density of our data has the form: $$\int{e^{l(u)}du}\approx\int{e^{l(u_0)+\frac{1}{2}l''(u_0)(u-u_0)^2}du}=e^{l(u_0)}\sqrt{\frac{2\pi}{|l''(u_0)|}}$$ Where $u_0$ is the global maximum of $l(u)$ satisfying $l'(u_0)=0$.\
+
+**Gauss-Hermite Quadrature**\
+By turning the integral into a weighted sum of the function $h(u)$ evaluated at the roots of the Hermite polynomials and their weights, we can approximate the integral's value.\
+Approximating the integral by a weighted sum takes the form: $$\int{h(u)e^{(-u^2)}du}\approx \sum_{k=1}^{q} c_kh(s_k)$$ Where the tabulated weights $\{c_k\}$ and quadrature points $\{s_k\}$ are the roots of Hermite polynomials.\
+As the $q$ gets larger, the approximation accuracy increases. Algorithms like Newton's method are used to maximize the approximated likelihood. While being the most accurate, as the number of dimensions increases the number of computations increases and therefore takes longer to converge. Random intercepts and slops are each one dimension respectively, and putting that on top of a 3-level model can create convergence issues with Gauss-Hermite.
+
+## Refrences
+
+-   Jingshu Wang. Generalized Linear Mixed Effects Models. <https://jingshuw.org/materials/stat347_2025/lecture14_slides.pdf>
+
+-   Ben Bolker and others. GLMM FAQ. <https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#inference-and-confidence-intervals>
+
+-   UCLA: Statistical Consulting Group. Introduction to Generalized Linear Mixed Models. <https://stats.oarc.ucla.edu/other/mult-pkg/introduction-to-generalized-linear-mixed-models/>
+
+-   Clay Ford. Getting Started with Gamma Regression. <https://library.virginia.edu/data/articles/getting-started-with-gamma-regression>
